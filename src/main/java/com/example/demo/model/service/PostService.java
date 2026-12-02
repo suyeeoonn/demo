@@ -3,6 +3,7 @@ package com.example.demo.model.service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Collection;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -19,6 +20,7 @@ import com.example.demo.model.domain.Post;
 import com.example.demo.model.dto.PostForm;
 import com.example.demo.model.repository.MemberRepository;
 import com.example.demo.model.repository.PostRepository;
+import com.example.demo.model.repository.EnrollmentRepository;
 
 @Service // 게시판 서비스
 public class PostService {
@@ -28,6 +30,12 @@ public class PostService {
 
     @Autowired
     private MemberRepository memberRepository;
+
+    @Autowired // [11주차] 단계 2 : 업로드 파일 저장소 (제공 코드)
+    private FileStore fileStore;
+
+    @Autowired // [11주차] 연습문제 ② : 신청 내역 확인
+    private EnrollmentRepository enrollmentRepository;
 
     public List<Post> findAll() { // 전체 목록 (최신 글이 위로)
         return postRepository.findAll(Sort.by(Sort.Direction.DESC, "id"));
@@ -49,6 +57,8 @@ public class PostService {
         post.setContent(form.getContent());
         post.setAuthor(author); // 작성자는 화면이 아니라 서버가 정한다
         post.setCreatedAt(LocalDateTime.now());
+        post.setCapacity(form.getCapacity()); // [11주차] 단계 1 : 정원 (비우면 null = 일반 글)
+        post.setPosterFile(fileStore.save(form.getPoster())); // [11주차] 단계 2 : 포스터 저장 → 파일 이름 (없으면 null)
 
         return postRepository.save(post); // INSERT
     }
@@ -84,7 +94,20 @@ public class PostService {
     public void delete(Long id) { // 글 삭제 (본인 또는 관리자)
         Post post = findById(id);
         if (!isAdmin()) checkWriter(post); // ★ 추가 : 관리자는 누구 글이든 삭제 가능
+    
+        // [11주차] 연습문제 ② : 신청자가 있는 모집글 삭제 방지
+        if (enrollmentRepository.existsByPost(post)) {
+            throw new IllegalArgumentException("신청자가 있는 모집글은 삭제할 수 없습니다.");
+        }
+    
+        String posterFile = post.getPosterFile();
+    
         postRepository.delete(post); // DELETE
+    
+        // [11주차] 연습문제 ② : 포스터 파일도 삭제
+        if (posterFile != null) {
+            fileStore.delete(posterFile);
+        }
     }
 
     public Post read(Long id) {
@@ -112,6 +135,11 @@ public class PostService {
     }
 
     private void validate(PostForm form) { // 빈 값 검사 (5주차 회원가입과 같은 방식)
+        // [11주차] 단계 1 : 모집 인원은 1~100명
+        if (form.getCapacity() != null && (form.getCapacity() < 1 || form.getCapacity() > 100)) {
+        throw new IllegalArgumentException("모집 인원은 1~100명으로 입력하세요.");
+        }
+        
         if (form.getTitle() == null || form.getTitle().isBlank()
                 || form.getContent() == null || form.getContent().isBlank()) {
             throw new IllegalArgumentException("제목과 내용을 모두 입력하세요.");
@@ -132,6 +160,11 @@ public class PostService {
     private boolean isAdmin() { // 로그인한 사람이 관리자(ROLE_ADMIN)인지
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         return auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+    }
+
+    // [11주차] 단계 3 : 바구니에 담긴 글들 (번호 목록으로 한 번에)
+    public List<Post> findAllById(Collection<Long> ids) {
+    return postRepository.findAllById(ids); // SELECT ... WHERE id IN (?, ?, ?)
     }
     
 }
