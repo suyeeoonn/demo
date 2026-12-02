@@ -35,4 +35,10 @@ public class CommentController {
             return "redirect:/board/" + postId + "?commentError#comments";
         }
     }
+
+    @PostMapping("/{id}/delete") // 댓글 삭제 : POST /board/3/comments/7/delete
+    public String delete(@PathVariable Long postId, @PathVariable Long id) {
+        commentService.delete(id);
+        return "redirect:/board/" + postId + "?commentDeleted#comments";
+    }
 }

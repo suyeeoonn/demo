@@ -29,19 +29,26 @@ public class BoardController {
     //     return "board/list";
     // }
 
-    @GetMapping // 목록 : GET /board?page=0&keyword=스프링 (누구나)
-    public String list(@RequestParam(defaultValue = "0") int page,
-                        @RequestParam(required = false) String keyword, Model model) {
-        Page<Post> posts = postService.findPage(keyword, page);
+    @GetMapping
+    public String list(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "all") String type,
+            Model model) {
+    
+        Page<Post> posts = postService.findPage(keyword, type, page);
+    
         model.addAttribute("posts", posts.getContent());
         model.addAttribute("page", posts);
-        model.addAttribute("keyword", keyword); // 검색창에 검색어 유지, 페이지 링크에도 붙인다
+        model.addAttribute("keyword", keyword);
+        model.addAttribute("type", type);
+    
         return "board/list";
     }
 
     @GetMapping("/{id}") // 상세 : GET /board/3 (누구나)
     public String detail(@PathVariable Long id, Model model) {
-        Post post = postService.findById(id);
+        Post post = postService.read(id);
         model.addAttribute("post", post);
         model.addAttribute("comments", commentService.findByPost(post)); // ② 댓글 목록 → 화면에 댓글 영역
         return "board/detail";
@@ -50,6 +57,21 @@ public class BoardController {
     @GetMapping("/write") // 글쓰기 화면 : GET /board/write (로그인 필요)
     public String writeForm() {
         return "board/form";
+    }
+
+    @GetMapping("/my")
+    public String myPosts(
+            @RequestParam(defaultValue = "0") int page,
+            Principal principal, Model model) {
+    
+        Page<Post> posts = postService.findMyPosts(principal.getName(), page);
+    
+        model.addAttribute("posts", posts.getContent());
+        model.addAttribute("page", posts);
+        model.addAttribute("listTitle", "내가 쓴 글");
+        model.addAttribute("pageUrl", "/board/my");
+    
+        return "board/list";
     }
 
     @PostMapping("/write") // 글쓰기 처리 : POST /board/write

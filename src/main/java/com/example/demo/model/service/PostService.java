@@ -73,7 +73,7 @@ public class PostService {
     public static final int PAGE_SIZE = 10; // 한 페이지에 보여 줄 글 수
 // [10주차] 단계 1 : 페이지 목록 (page 는 0 부터)
     // [10주차] 단계 2 : 페이지 목록 + 검색 (검색어가 없으면 전체)
-    public Page<Post> findPage(String keyword, int page) {
+    public Page<Post> findMyPosts(String keyword, int page) {
         PageRequest pageable = PageRequest.of(Math.max(page, 0), PAGE_SIZE, Sort.by(Sort.Direction.DESC, "id"));
         if (keyword == null || keyword.isBlank()) { // 앞이 true면 뒤를 실행하지 않음
                 return postRepository.findAll(pageable);
@@ -85,6 +85,30 @@ public class PostService {
         Post post = findById(id);
         if (!isAdmin()) checkWriter(post); // ★ 추가 : 관리자는 누구 글이든 삭제 가능
         postRepository.delete(post); // DELETE
+    }
+
+    public Post read(Long id) {
+        Post post = findById(id);
+        post.setViewCount(post.getViewCount() + 1);
+        return postRepository.save(post);
+    }
+
+    public Page<Post> findPage(String keyword, String type, int page) {
+        PageRequest pageable = PageRequest.of(
+            Math.max(page, 0),
+            PAGE_SIZE,
+            Sort.by(Sort.Direction.DESC, "id")
+        );
+    
+        if (keyword == null || keyword.isBlank()) {
+            return postRepository.findAll(pageable);
+        }
+    
+        if ("writer".equals(type)) {
+            return postRepository.searchByWriter(keyword.trim(), pageable);
+        }
+    
+        return postRepository.search(keyword.trim(), pageable);
     }
 
     private void validate(PostForm form) { // 빈 값 검사 (5주차 회원가입과 같은 방식)
@@ -109,4 +133,5 @@ public class PostService {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         return auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
     }
+    
 }

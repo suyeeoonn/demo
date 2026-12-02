@@ -79,9 +79,8 @@
                                     <td th:text="${post.id}">1</td>
                                     <td class="text-start">
                                         <a th:href="@{/board/{id}(id=${post.id})}" th:text="${post.title}" class="board-title">제목</a>
-                                        <!--/* [10주차 단계 5] @OneToMany 를 추가한 뒤, 이 줄과 아래 끝 줄을 지우면 제목 옆에 댓글 수가 보인다
+                                        <!--/* [10주차 단계 5] @OneToMany 를 추가한 뒤, 이 줄과 아래 끝 줄을 지우면 제목 옆에 댓글 수가 보인다*/-->
                                         <span th:if="${post.comments.size() > 0}" class="comment-count" th:text="|[${post.comments.size()}]|">[3]</span>
-                                        */-->
                                         <span th:if="${post.updatedAt != null}" class="edited-badge">수정됨</span>
                                     </td>
                                     <!-- post.author.name : 글 → 작성자(Member) → 이름 (@ManyToOne 덕분에 객체로 따라간다) -->

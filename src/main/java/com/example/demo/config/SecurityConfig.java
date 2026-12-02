@@ -34,6 +34,7 @@ public class SecurityConfig {
                 .requestMatchers("/board", "/board/{id:\\d+}").permitAll()
                 .requestMatchers("/admin/**","/api/admin/**").hasRole("ADMIN") // [6주차] 관리자만
                 .requestMatchers("/testdb", "/testdb/**").hasAnyRole("ADMIN", "MANAGER") // [6주차] 관리자, 매니저만
+                .requestMatchers("/board", "/board/{id:\\d+}").permitAll()
                 .requestMatchers("/api/hello").permitAll() // 7주차
                 .anyRequest().authenticated())                 // 나머지: 로그인 필요
 
