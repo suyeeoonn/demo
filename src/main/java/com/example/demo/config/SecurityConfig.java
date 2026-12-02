@@ -36,6 +36,8 @@ public class SecurityConfig {
                 .requestMatchers("/testdb", "/testdb/**").hasAnyRole("ADMIN", "MANAGER") // [6주차] 관리자, 매니저만
                 .requestMatchers("/board", "/board/{id:\\d+}").permitAll()
                 .requestMatchers("/uploads/**").permitAll() // [11주차] 포스터 이미지 : 누구나 (올리기는 글쓰기라서 로그인)
+                .requestMatchers("/ws").permitAll() // [12주차] 실시간 연결 : 누구나
+                // (남은 자리는 비로그인도 본다, 개인 알림은 로그인한 사람만 받는다)
                 .requestMatchers("/api/hello").permitAll() // 7주차
                 .anyRequest().authenticated())                 // 나머지: 로그인 필요
 

@@ -13,6 +13,7 @@ import com.example.demo.model.dto.MemberResponse;
 import com.example.demo.model.repository.MemberRepository;
 import com.example.demo.model.repository.PostRepository;
 import com.example.demo.model.repository.CommentRepository;
+import com.example.demo.model.repository.EnrollmentRepository;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder; // [6주차 ①] 로그인한 사람 확인용
@@ -32,6 +33,9 @@ public class MemberService implements UserDetailsService { // 로그인을 위�
 
     @Autowired // SecurityConfig 에 등록한 BCryptPasswordEncoder 주입
     private PasswordEncoder passwordEncoder;
+
+    @Autowired // [11주차] 연습문제 ② : 신청 내역 확인
+    private EnrollmentRepository enrollmentRepository;
 
     // 관리자가 부여할 수 있는 권한 (화면에서 넘어온 값을 그대로 믿지 않는다)
     private boolean isBlank(String value) { return value == null || value.isBlank(); } // 클래스 아래쪽
@@ -98,12 +102,23 @@ public class MemberService implements UserDetailsService { // 로그인을 위�
 
     @PreAuthorize("hasRole('ADMIN')") // 관리자만 실행 가능 (2차 잠금)
     public void deleteMember(Long id) { // 회원 삭제
+    
         Member member = memberRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("회원이 존재하지 않습니다."));
+    
         rejectIfMe(member); // [6주차 ①] 본인이면 거부
-        if (postRepository.existsByAuthor(member) || commentRepository.existsByAuthor(member)) {
+    
+        // [10주차] 작성한 글이나 댓글이 있는 회원 삭제 방지
+        if (postRepository.existsByAuthor(member)
+                || commentRepository.existsByAuthor(member)) {
             throw new IllegalArgumentException("작성한 글이나 댓글이 있는 회원은 삭제할 수 없습니다.");
         }
+    
+        // [11주차] 연습문제 ② : 신청 내역이 있는 회원 삭제 방지
+        if (enrollmentRepository.existsByMember(member)) {
+            throw new IllegalArgumentException("신청 내역이 있는 회원은 삭제할 수 없습니다.");
+        }
+    
         memberRepository.delete(member); // DELETE
     }
 
